@@ -47,6 +47,7 @@ public final class ModConfig {
     // M5 altar settings; cooldowns are measured in server ticks.
     public static boolean altarEnabled = true;
     public static int altarCooldownSeconds = 180;
+    public static int altarInteractionThrottleTicks = 10;
     public static int altarBossCheckRadius = 64;
     public static int altarMaxNearbyBosses = 1;
     public static boolean altarRequireIngredients = true;
@@ -106,6 +107,7 @@ public final class ModConfig {
 
             altarEnabled = bool("altar_enabled", true);
             altarCooldownSeconds = integer("altar_cooldown_seconds", 180, 1, 86400);
+            altarInteractionThrottleTicks = integer("altar_interaction_throttle_ticks", 10, 0, 100);
             altarBossCheckRadius = integer("altar_boss_check_radius", 64, 1, 128);
             altarMaxNearbyBosses = integer("altar_max_nearby_bosses", 1, 0, 16);
             altarRequireIngredients = bool("altar_require_ingredients", true);
@@ -218,6 +220,7 @@ public final class ModConfig {
         output.append("# M5 召唤祭坛\n");
         add(output, "是否启用召唤祭坛", "altar_enabled", altarEnabled, "true/false");
         add(output, "召唤冷却秒数", "altar_cooldown_seconds", altarCooldownSeconds, "1..86400");
+        add(output, "祭坛交互防刷间隔 tick（0 表示关闭）", "altar_interaction_throttle_ticks", altarInteractionThrottleTicks, "0..100");
         add(output, "附近 Boss 检查半径（格）", "altar_boss_check_radius", altarBossCheckRadius, "1..128");
         add(output, "附近允许存活的 Boss 数量上限", "altar_max_nearby_bosses", altarMaxNearbyBosses, "0..16");
         add(output, "是否要求猩红仪式核心", "altar_require_ingredients", altarRequireIngredients, "true/false");

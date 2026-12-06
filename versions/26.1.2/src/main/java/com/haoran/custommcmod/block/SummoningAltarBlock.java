@@ -9,6 +9,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -27,6 +28,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Server-authoritative summoning altar. Cooldowns live in memory and reset on server restart.
@@ -37,6 +39,15 @@ public final class SummoningAltarBlock extends Block {
     private static final double PARTICLE_RADIUS = 0.9;
     private static final int PARTICLE_COUNT = 24;
     private static final Map<AltarKey, Long> COOLDOWNS = new HashMap<>();
+    private static final Map<UUID, Long> PLAYER_INTERACTION_THROTTLES = new HashMap<>();
+
+    static {
+        // Clear in-memory state when either a dedicated or integrated server stops.
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            COOLDOWNS.clear();
+            PLAYER_INTERACTION_THROTTLES.clear();
+        });
+    }
 
     public SummoningAltarBlock(BlockBehaviour.Properties properties) {
         super(properties);
@@ -50,6 +61,18 @@ public final class SummoningAltarBlock extends Block {
         }
         if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.SUCCESS;
+        }
+
+        // Apply a short per-player debounce before inventory/entity checks to suppress rapid retries.
+        long serverTick = serverLevel.getServer().overworld().getGameTime();
+        pruneExpiredPlayerInteractionThrottles(serverTick);
+        int throttleTicks = ModConfig.altarInteractionThrottleTicks;
+        if (throttleTicks > 0) {
+            Long nextAllowedAt = PLAYER_INTERACTION_THROTTLES.get(serverPlayer.getUUID());
+            if (nextAllowedAt != null && nextAllowedAt > serverTick) {
+                return InteractionResult.SUCCESS;
+            }
+            PLAYER_INTERACTION_THROTTLES.put(serverPlayer.getUUID(), serverTick + throttleTicks);
         }
 
         // 1. Material check (creative players do not consume items).
@@ -165,6 +188,15 @@ public final class SummoningAltarBlock extends Block {
 
     private static void pruneExpiredCooldowns(long now) {
         Iterator<Map.Entry<AltarKey, Long>> iterator = COOLDOWNS.entrySet().iterator();
+        while (iterator.hasNext()) {
+            if (iterator.next().getValue() <= now) {
+                iterator.remove();
+            }
+        }
+    }
+
+    private static void pruneExpiredPlayerInteractionThrottles(long now) {
+        Iterator<Map.Entry<UUID, Long>> iterator = PLAYER_INTERACTION_THROTTLES.entrySet().iterator();
         while (iterator.hasNext()) {
             if (iterator.next().getValue() <= now) {
                 iterator.remove();
