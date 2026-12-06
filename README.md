@@ -13,13 +13,19 @@
 | Java（编译/运行） | 25 |
 | Gradle Wrapper | 9.8.2 |
 
-## 云端构建（主要方式）
+## 多版本云端构建矩阵（主要方式）
 
-- **自动**：每次 `git push` 到 `main`，GitHub Actions 自动编译
-- **手动**：仓库 → Actions → **Build Fabric Mod** → Run workflow
-- **拿产物**：Actions 里最新成功的运行 → 页面底部 **Artifacts** → 下载 `custommcmod-jar`
-  - 里面是可放进 `mods/` 的 jar（`build/libs/custommcmod-0.1.0.jar`）
-- 构建规则在 `.github/workflows/build.yml`
+云端 CI 已升级为**多版本并行矩阵**（`.github/workflows/build.yml` + `versions.json`）：
+
+- **自动发现**：push 后扫描 `versions.json`，`path` 下存在 Gradle 工程的版本自动进入构建矩阵，无代码版本自动跳过
+- **并行构建**：每个版本独立 job、独立 JDK、独立 artifact，互不影响（`fail-fast: false`）
+- **手动**：仓库 → Actions → **Build Matrix (Multi-Version)** → Run workflow
+- **拿产物**：Actions 运行页面 → Artifacts → `mod-mc<版本号>`（如 `mod-mc26.3`），内为 `build/libs/*.jar`
+- **灰度发布**：打 `v*` tag 时自动生成 draft release（全版本产物汇总），人工验收后手动 Publish
+- **版本清单与研判**：见 [docs/VERSION-MATRIX.md](docs/VERSION-MATRIX.md)
+
+当前矩阵目标版本：26.3（主版本，stable）、26.2、26.1.2、1.21.11、1.21.4、1.21.1、1.20.4、1.20.1、1.18.2、1.16.5。
+新增版本流程：在 `versions/<mc>` 放入完整 Gradle 工程 → push → 自动构建（`versions.json` 条目默认 enabled）。
 
 ## 改版本
 

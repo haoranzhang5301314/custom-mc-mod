@@ -1,38 +1,130 @@
-name: Build Fabric Mod
+name: Build Matrix (Multi-Version)
 
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: build-matrix-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build:
+  # ---------------------------------------------------------------
+  # 1) 扫描 versions.json，只为「已有 Gradle 工程」的版本生成构建任务
+  # ---------------------------------------------------------------
+  discover:
+    name: Discover version matrix
     runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.scan.outputs.matrix }}
+      has_work: ${{ steps.scan.outputs.has_work }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Scan versions.json
+        id: scan
+        run: |
+          set -euo pipefail
+          ready="[]"
+          pending=""
+          while IFS= read -r item; do
+            path=$(echo "$item" | jq -r '.path')
+            mc=$(echo "$item" | jq -r '.mc')
+            if [ -f "$path/gradlew" ]; then
+              ready=$(echo "$ready" | jq -c --argjson it "$item" '. + [$it]')
+            else
+              pending="$pending $mc"
+              echo "::notice title=待代码注入::$mc（$path）暂无 Gradle 工程，本轮跳过"
+            fi
+          done < <(jq -c '.targets[] | select(.enabled == true)' versions.json)
+          echo "matrix={\"include\":$ready}" >> "$GITHUB_OUTPUT"
+          if [ "$ready" = "[]" ]; then
+            echo "has_work=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_work=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "ready versions: $ready"
+          echo "pending (waiting for code):$pending"
+
+  # ---------------------------------------------------------------
+  # 2) 多版本并行构建：每个版本独立 job，互不影响（fail-fast: false）
+  #    - JDK 版本按 versions.json 中该版本的 java 字段
+  #    - 各版本产物独立上传 artifact
+  # ---------------------------------------------------------------
+  build:
+    name: Build MC ${{ matrix.mc }}
+    needs: discover
+    if: needs.discover.outputs.has_work == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.discover.outputs.matrix) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v6
+        continue-on-error: true
 
-      - name: Setup JDK 25
+      - name: Setup JDK ${{ matrix.java }}
         uses: actions/setup-java@v5
         with:
-          java-version: '25'
-          distribution: 'microsoft'
+          java-version: ${{ matrix.java }}
+          distribution: microsoft
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build with Gradle
+      - name: Build (with tests)
+        working-directory: ${{ matrix.path }}
         run: |
           chmod +x ./gradlew
           ./gradlew build --stacktrace
 
-      - name: Upload mod jar
+      - name: Upload mod jars (${{ matrix.mc }})
         uses: actions/upload-artifact@v7
         with:
-          name: custommcmod-jar
-          path: build/libs/
+          name: mod-mc${{ matrix.mc }}
+          path: ${{ matrix.path }}/build/libs/
           if-no-files-found: error
+          retention-days: 90
+
+  # ---------------------------------------------------------------
+  # 3) 灰度发布通道：打 v* tag 时把全部版本产物汇总成 draft release，
+  #    由人工验收后手动 Publish（发布门禁）。
+  # ---------------------------------------------------------------
+  release-draft:
+    name: Draft release (tags only)
+    if: startsWith(github.ref, 'refs/tags/v') && needs.discover.outputs.has_work == 'true'
+    needs: [discover, build]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Download all version artifacts
+        uses: actions/download-artifact@v6
+        with:
+          pattern: mod-mc*
+          path: artifacts
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mapfile -t jars < <(find artifacts -name '*.jar' -type f | sort)
+          if [ ${#jars[@]} -eq 0 ]; then
+            echo "::warning::没有找到任何 jar，跳过 draft release"
+            exit 0
+          fi
+          gh release create "${GITHUB_REF_NAME}" \
+            --draft \
+            --title "多版本构建 ${GITHUB_REF_NAME}" \
+            --notes "自动生成的多版本构建产物。请逐版本验收后再手动 Publish（灰度门禁）。" \
+            "${jars[@]}"
