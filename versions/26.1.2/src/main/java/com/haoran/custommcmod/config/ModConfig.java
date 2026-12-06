@@ -215,7 +215,7 @@ public final class ModConfig {
         add(output, "阶段二脉冲冷却 tick", "phase_two_pulse_cooldown", phaseTwoPulseCooldown, "20..1200");
         add(output, "阶段三脉冲冷却 tick", "phase_three_pulse_cooldown", phaseThreePulseCooldown, "20..1200");
 
-        output.append("# M5 召唤祭坛\\n");
+        output.append("# M5 召唤祭坛\n");
         add(output, "是否启用召唤祭坛", "altar_enabled", altarEnabled, "true/false");
         add(output, "召唤冷却秒数", "altar_cooldown_seconds", altarCooldownSeconds, "1..86400");
         add(output, "附近 Boss 检查半径（格）", "altar_boss_check_radius", altarBossCheckRadius, "1..128");
