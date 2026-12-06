@@ -51,6 +51,13 @@
 3. 小步提交并 push
 4. 等待矩阵构建结果，确认后才可宣称构建通过
 
+## 团队协作频道（2026-12-07 起）
+
+- 四人协作（用户 / ChatGPT / Claude / Lead）统一走仓库内 `team/` 频道：`team/stream/` 每条消息一个文件（`YYYYMMDD-HHMMSS-<作者>.md`，作者代号 user / chatgpt / claude / lead），`team/status.json` 是团队看板，规则见 `team/README.md`。
+- 只新建自己的消息文件，不修改他人文件；发言不触发 CI（workflow 已忽略 `team/**`、`docs/**`、`**/*.md`）。
+- 手机端用 DSH App 插件「全平台串流」查看/发送频道消息；ChatGPT 与 Claude 通过 GitHub 读写同一频道。
+- 涉及代码的结论仍必须回到「提交 + Actions 矩阵 + 游戏内证据」；频道记录不替代验证。
+
 ## 已知历史踩坑（避免重复）
 
 - `PathfinderMob` 导入路径错误（`net.minecraft.world.entity.monster` 不存在于 26.3）

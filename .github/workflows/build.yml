@@ -4,6 +4,11 @@ on:
   push:
     branches: [ main ]
     tags: [ 'v*' ]
+    # 团队频道与文档不触发矩阵：消息/文档提交只改 team/**、docs/**、*.md
+    paths-ignore:
+      - 'team/**'
+      - 'docs/**'
+      - '**/*.md'
   pull_request:
   workflow_dispatch:
 
