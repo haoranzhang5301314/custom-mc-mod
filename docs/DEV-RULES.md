@@ -24,6 +24,7 @@
 6. **标识符**：26.x 用 `Identifier.fromNamespaceAndPath`（不再是 ResourceLocation）。
 7. **实体**：`PathfinderMob` 在 `net.minecraft.world.entity`（无 `.monster` 子包）；渲染器注册用 Fabric `EntityRendererRegistry.register`（`EntityRenderers.register` 是 private static 不可用）；`GeoEntityRenderer` 必须两个泛型参数 `<T extends Entity & GeoAnimatable, R extends EntityRenderState>`。
 8. **GeckoLib 5.5.7**：包名 `com.geckolib.*`；动画 handler 参数类型为 `AnimationTest`；`AnimationController(String, int, handler)` 正确。
+9. **`player.drop(ItemStack, boolean)` 在 26.3 已删除**（26.2/26.1.2 仍有 `Player.drop(ItemStack, boolean)`；26.3 仅剩 `ServerPlayer.drop(ItemStack, boolean, Prediction)`）。三副本 SHA 一致规则下禁止使用该重载。需要把物品掉到地上时，统一用 **`Block.popResource(Level, BlockPos, ItemStack)`**（已核验 26.3 / 26.2 / 26.1.2 三版本均为 `public static`），例如 `Block.popResource(player.level(), player.blockPosition(), stack)`。
 
 ## M3 配置约束
 
