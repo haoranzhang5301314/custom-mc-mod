@@ -44,6 +44,14 @@ public final class ModConfig {
     public static int phaseTwoPulseCooldown = 160;
     public static int phaseThreePulseCooldown = 100;
 
+    // M5 altar settings; cooldowns are measured in server ticks.
+    public static boolean altarEnabled = true;
+    public static int altarCooldownSeconds = 180;
+    public static int altarBossCheckRadius = 64;
+    public static int altarMaxNearbyBosses = 1;
+    public static boolean altarRequireIngredients = true;
+    public static int altarIngredientCount = 1;
+
     private ModConfig() {}
 
     /**
@@ -96,6 +104,13 @@ public final class ModConfig {
             phaseTwoPulseCooldown = integer("phase_two_pulse_cooldown", 160, 20, 1200);
             phaseThreePulseCooldown = integer("phase_three_pulse_cooldown", 100, 20, 1200);
 
+            altarEnabled = bool("altar_enabled", true);
+            altarCooldownSeconds = integer("altar_cooldown_seconds", 180, 1, 86400);
+            altarBossCheckRadius = integer("altar_boss_check_radius", 64, 1, 128);
+            altarMaxNearbyBosses = integer("altar_max_nearby_bosses", 1, 0, 16);
+            altarRequireIngredients = bool("altar_require_ingredients", true);
+            altarIngredientCount = integer("altar_ingredient_count", 1, 1, 64);
+
             writeConfigFile();
             if (createFile) {
                 CustomMcMod.LOGGER.info("已生成狂徒魔酋长默认配置文件：{}", FILE);
@@ -130,6 +145,21 @@ public final class ModConfig {
             CustomMcMod.LOGGER.warn("配置 {}={} 不是有效数值，已回退默认值 {}", key, raw, fallback);
             return fallback;
         }
+    }
+
+    private static boolean bool(String key, boolean fallback) {
+        String raw = VALUES.getProperty(key);
+        if (raw == null) {
+            return fallback;
+        }
+        if ("true".equalsIgnoreCase(raw.trim())) {
+            return true;
+        }
+        if ("false".equalsIgnoreCase(raw.trim())) {
+            return false;
+        }
+        CustomMcMod.LOGGER.warn("配置 {}={} 不是有效布尔值，已回退默认值 {}", key, raw, fallback);
+        return fallback;
     }
 
     private static int integer(String key, int fallback, int min, int max) {
@@ -184,6 +214,14 @@ public final class ModConfig {
         add(output, "阶段三脉冲伤害", "phase_three_pulse_damage", phaseThreePulseDamage, "0..80");
         add(output, "阶段二脉冲冷却 tick", "phase_two_pulse_cooldown", phaseTwoPulseCooldown, "20..1200");
         add(output, "阶段三脉冲冷却 tick", "phase_three_pulse_cooldown", phaseThreePulseCooldown, "20..1200");
+
+        output.append("# M5 召唤祭坛\\n");
+        add(output, "是否启用召唤祭坛", "altar_enabled", altarEnabled, "true/false");
+        add(output, "召唤冷却秒数", "altar_cooldown_seconds", altarCooldownSeconds, "1..86400");
+        add(output, "附近 Boss 检查半径（格）", "altar_boss_check_radius", altarBossCheckRadius, "1..128");
+        add(output, "附近允许存活的 Boss 数量上限", "altar_max_nearby_bosses", altarMaxNearbyBosses, "0..16");
+        add(output, "是否要求猩红仪式核心", "altar_require_ingredients", altarRequireIngredients, "true/false");
+        add(output, "每次召唤消耗猩红仪式核心数量", "altar_ingredient_count", altarIngredientCount, "1..64");
 
         Files.writeString(FILE, output.toString(), StandardCharsets.UTF_8);
     }
