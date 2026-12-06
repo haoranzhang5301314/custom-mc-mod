@@ -1,6 +1,7 @@
 package com.haoran.custommcmod;
 
 import com.haoran.custommcmod.config.ModConfig;
+import com.haoran.custommcmod.entity.BossAnimationEvents;
 import com.haoran.custommcmod.entity.ModEntities;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -15,7 +16,8 @@ public class CustomMcMod implements ModInitializer {
     public void onInitialize() {
         ModConfig.load();
         ModEntities.register();
-        LOGGER.info("[自制MC模组] 狂徒魔酋长实体与配置已初始化");
+        BossAnimationEvents.register();
+        LOGGER.info("[自制MC模组] 狂徒魔酋长实体、配置与动画事件已初始化");
     }
 
     public static Identifier id(String path) {

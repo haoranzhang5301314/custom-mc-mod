@@ -25,6 +25,9 @@ public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.mad_tyrant_chief.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.mad_tyrant_chief.walk");
     private static final RawAnimation PHASE_SHIFT = RawAnimation.begin().thenPlay("animation.mad_tyrant_chief.phase_shift");
+    private static final RawAnimation PULSE_CAST = RawAnimation.begin().thenPlay("animation.mad_tyrant_chief.pulse_cast");
+    private static final RawAnimation STAGGER = RawAnimation.begin().thenPlay("animation.mad_tyrant_chief.stagger");
+    private static final RawAnimation DEATH = RawAnimation.begin().thenPlay("animation.mad_tyrant_chief.death");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int phase = 1;
@@ -110,6 +113,7 @@ public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
 
     /** A purely in-game shockwave; its radius and damage are configurable. */
     private void performPulse(ServerLevel serverLevel) {
+        this.triggerAnim("movement", "pulse_cast");
         double radius = getPulseRadius();
         double radiusSquared = radius * radius;
         float damage = (float)(phase == 3
@@ -129,11 +133,28 @@ public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
         return phase;
     }
 
+    /** Starts a short visual response after non-fatal server-side damage. */
+    public void playStaggerAnimation() {
+        if (!this.level().isClientSide()) {
+            this.triggerAnim("movement", "stagger");
+        }
+    }
+
+    /** Starts the final visual response when the server reports this boss died. */
+    public void playDeathAnimation() {
+        if (!this.level().isClientSide()) {
+            this.triggerAnim("movement", "death");
+        }
+    }
+
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>("movement", 5, state ->
                 state.isMoving() ? state.setAndContinue(WALK) : state.setAndContinue(IDLE))
-                .triggerableAnim("phase_shift", PHASE_SHIFT));
+                .triggerableAnim("phase_shift", PHASE_SHIFT)
+                .triggerableAnim("pulse_cast", PULSE_CAST)
+                .triggerableAnim("stagger", STAGGER)
+                .triggerableAnim("death", DEATH));
     }
 
     @Override
