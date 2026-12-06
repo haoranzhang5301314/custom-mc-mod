@@ -3,6 +3,7 @@ package com.haoran.custommcmod.registry;
 import com.haoran.custommcmod.config.ModConfig;
 import com.haoran.custommcmod.entity.MadTyrantChiefEntity;
 import com.haoran.custommcmod.entity.ModEntities;
+import com.haoran.custommcmod.registry.ModAltarContent;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -13,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
 import java.util.List;
@@ -36,8 +38,28 @@ public final class ModCommands {
                                                     context, IntegerArgumentType.getInteger(context, "phase")))))
                             .then(Commands.literal("reload").executes(ModCommands::reload))
                             .then(Commands.literal("status").executes(ModCommands::status))
+                            .then(Commands.literal("give")
+                                    .then(Commands.literal("ritual_core")
+                                            .executes(context -> giveRitualCore(context, 1))
+                                            .then(Commands.argument("数量", IntegerArgumentType.integer(1, 64))
+                                                    .executes(context -> giveRitualCore(context,
+                                                            IntegerArgumentType.getInteger(context, "数量"))))))
             );
         });
+    }
+
+    private static int giveRitualCore(CommandContext<CommandSourceStack> context, int count)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        ItemStack stack = new ItemStack(ModAltarContent.CRIMSON_RITUAL_CORE, count);
+        if (!player.getInventory().add(stack) && !stack.isEmpty()) {
+            player.drop(stack, false);
+        }
+        source.sendSuccess(
+                () -> Component.literal("已给予 " + count + " 个猩红仪式核心。"),
+                false);
+        return count;
     }
 
     private static int summon(CommandContext<CommandSourceStack> context, int phase)
