@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "custommcmod",
+  "version": "${version}",
+  "name": "自制MC模组 (MC 1.21.11)",
+  "description": "自制的 Minecraft Fabric 模组 · MC 1.21.11 版本骨架工程（Boss 内容逐步移植）",
+  "authors": [
+    "HaoRan"
+  ],
+  "contact": {
+    "homepage": "https://fabricmc.net/",
+    "sources": "https://github.com/FabricMC/fabric-example-mod"
+  },
+  "license": "CC0-1.0",
+  "icon": "assets/custommcmod/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.haoran.custommcmod.CustomMcMod"
+    ],
+    "client": [
+      "com.haoran.custommcmod.client.CustomMcModClient"
+    ]
+  },
+  "mixins": [
+    "custommcmod.mixins.json",
+    {
+      "config": "custommcmod.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

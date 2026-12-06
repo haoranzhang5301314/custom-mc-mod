@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"package": "com.haoran.custommcmod.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"CustomMcMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

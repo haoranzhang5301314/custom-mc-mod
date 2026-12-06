@@ -1,0 +1,114 @@
+package com.haoran.custommcmod.entity;
+
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.util.GeckoLibUtil;
+import com.haoran.custommcmod.config.ModConfig;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+
+public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.mad_tyrant_chief.idle");
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.mad_tyrant_chief.walk");
+    private static final RawAnimation PHASE_SHIFT = RawAnimation.begin().thenPlay("animation.mad_tyrant_chief.phase_shift");
+
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private int phase = 1;
+    private int pulseCooldown = 100;
+
+    public MadTyrantChiefEntity(EntityType<? extends MadTyrantChiefEntity> type, Level level) {
+        super(type, level);
+        this.xpReward = 80;
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return PathfinderMob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, ModConfig.bossHealth)
+                .add(Attributes.MOVEMENT_SPEED, 0.28)
+                .add(Attributes.ATTACK_DAMAGE, ModConfig.bossMeleeDamage)
+                .add(Attributes.FOLLOW_RANGE, 48.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.85);
+    }
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.05, true));
+        this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 24.0f));
+        this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level().isClientSide() || !(this.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+
+        updatePhase();
+        if (pulseCooldown > 0) {
+            pulseCooldown--;
+        } else if (this.getTarget() instanceof Player) {
+            performPulse(serverLevel);
+            pulseCooldown = phase == 3 ? ModConfig.phaseThreePulseCooldown : ModConfig.phaseTwoPulseCooldown;
+        }
+    }
+
+    private void updatePhase() {
+        double healthRatio = this.getHealth() / this.getMaxHealth();
+        int nextPhase = healthRatio <= 0.33 ? 3 : healthRatio <= 0.66 ? 2 : 1;
+        if (nextPhase != phase) {
+            phase = nextPhase;
+            this.triggerAnim("movement", "phase_shift");
+            if (this.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
+                this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(
+                        ModConfig.bossMeleeDamage * (phase == 3 ? 1.65 : phase == 2 ? 1.3 : 1.0));
+            }
+            this.heal(Math.min(18.0f, this.getMaxHealth() * 0.04f));
+            pulseCooldown = 30;
+        }
+    }
+
+    /** A purely in-game shockwave; its radius and damage are configurable. */
+    private void performPulse(ServerLevel serverLevel) {
+        if (phase < 2) {
+            return;
+        }
+        double radius = phase == 3 ? 8.0 : 6.0;
+        float damage = (float)(phase == 3 ? ModConfig.phaseThreePulseDamage : ModConfig.phaseTwoPulseDamage);
+        for (Player player : serverLevel.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(radius))) {
+            if (player.isAlive() && !player.isSpectator()) {
+                player.hurtServer(serverLevel, this.damageSources().magic(), damage);
+            }
+        }
+    }
+
+    public int getPhase() {
+        return phase;
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>( "movement", 5, state ->
+                state.isMoving() ? state.setAndContinue(WALK) : state.setAndContinue(IDLE))
+                .triggerableAnim("phase_shift", PHASE_SHIFT));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
+    }
+}

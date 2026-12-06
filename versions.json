@@ -8,7 +8,7 @@
     "unsupported": "Fabric 加载器不支持或 API 断裂，仅在文档记录，不进入矩阵"
   },
   "codeInjection": {
-    "rule": "每个目标版本一个独立 Gradle 工程目录（26.3 主版本在仓库根目录）；CI 自动发现 path 下存在 gradlew 的版本并构建，无代码的版本自动跳过",
+    "rule": "每个目标版本一个独立 Gradle 工程目录（26.3 主版本在仓库根目录）；CI 统一 JDK 25 构建，各版本 compile target 由工程内 build.gradle 决定；无代码版本自动跳过",
     "newVersionChecklist": [
       "在 versions/<mc> 下放入完整 Gradle 工程（含 gradlew）",
       "gradle.properties 中写死 minecraft_version / loader_version / fabric_api_version / geckolib 版本",
@@ -29,7 +29,8 @@
       "geckolib": "5.5.7",
       "loom": "1.19-SNAPSHOT",
       "enabled": true,
-      "note": "当前主版本，M1-M6 开发中"
+      "note": "当前主版本，M1-M6 开发中",
+      "javaRuntime": "25"
     },
     {
       "id": "26.2",
@@ -43,7 +44,8 @@
       "geckolib": "5.5.8",
       "loom": "1.19-SNAPSHOT",
       "enabled": true,
-      "note": "26.3 同代，改动最小；等代码注入"
+      "note": "26.3 同代，改动最小；等代码注入",
+      "javaRuntime": "25"
     },
     {
       "id": "26.1.2",
@@ -57,7 +59,8 @@
       "geckolib": "5.5.3",
       "loom": "1.19-SNAPSHOT",
       "enabled": true,
-      "note": "26.x 早期，实体/渲染 API 可能有小差异；等代码注入"
+      "note": "26.x 早期，实体/渲染 API 可能有小差异；等代码注入",
+      "javaRuntime": "25"
     },
     {
       "id": "1.21.11",
@@ -65,13 +68,14 @@
       "label": "Minecraft 1.21.11 · Fabric",
       "status": "planned",
       "path": "versions/1.21.11",
-      "java": "21",
+      "java": "25",
       "fabricLoader": "0.17.3",
       "fabricApi": "0.141.7+1.21.11",
       "geckolib": "5.4.6",
       "loom": "1.10-SNAPSHOT",
       "enabled": true,
-      "note": "GeckoLib 5.x，与 26.x 渲染 API 有差异；等代码注入"
+      "note": "GeckoLib 5.x，与 26.x 渲染 API 有差异；等代码注入",
+      "javaRuntime": "21"
     },
     {
       "id": "1.21.4",
@@ -79,13 +83,14 @@
       "label": "Minecraft 1.21.4 · Fabric",
       "status": "planned",
       "path": "versions/1.21.4",
-      "java": "21",
+      "java": "25",
       "fabricLoader": "0.16.10",
       "fabricApi": "0.119.4+1.21.4",
       "geckolib": "4.8.5",
       "loom": "1.9-SNAPSHOT",
       "enabled": true,
-      "note": "GeckoLib 4.x，渲染代码需重写；等代码注入"
+      "note": "GeckoLib 4.x，渲染代码需重写；等代码注入",
+      "javaRuntime": "21"
     },
     {
       "id": "1.21.1",
@@ -93,13 +98,14 @@
       "label": "Minecraft 1.21.1 · Fabric",
       "status": "planned",
       "path": "versions/1.21.1",
-      "java": "21",
+      "java": "25",
       "fabricLoader": "0.16.9",
       "fabricApi": "0.116.19+1.21.1",
       "geckolib": "4.9.6",
       "loom": "1.8-SNAPSHOT",
       "enabled": true,
-      "note": "热门整合包版本；GeckoLib 4.x；等代码注入"
+      "note": "热门整合包版本；GeckoLib 4.x；等代码注入",
+      "javaRuntime": "21"
     },
     {
       "id": "1.20.4",
@@ -107,13 +113,14 @@
       "label": "Minecraft 1.20.4 · Fabric",
       "status": "planned",
       "path": "versions/1.20.4",
-      "java": "17",
+      "java": "25",
       "fabricLoader": "0.15.11",
       "fabricApi": "0.97.3+1.20.4",
       "geckolib": "4.4.4",
       "loom": "1.6-SNAPSHOT",
       "enabled": true,
-      "note": "GeckoLib 4.x；等代码注入"
+      "note": "GeckoLib 4.x；等代码注入",
+      "javaRuntime": "17"
     },
     {
       "id": "1.20.1",
@@ -121,13 +128,14 @@
       "label": "Minecraft 1.20.1 · Fabric",
       "status": "planned",
       "path": "versions/1.20.1",
-      "java": "17",
+      "java": "25",
       "fabricLoader": "0.15.11",
       "fabricApi": "0.92.13+1.20.1",
       "geckolib": "4.8.6",
       "loom": "1.5-SNAPSHOT",
       "enabled": true,
-      "note": "热门整合包版本；GeckoLib 4.x；等代码注入"
+      "note": "热门整合包版本；GeckoLib 4.x；等代码注入",
+      "javaRuntime": "17"
     },
     {
       "id": "1.18.2",
@@ -135,13 +143,14 @@
       "label": "Minecraft 1.18.2 · Fabric",
       "status": "planned",
       "path": "versions/1.18.2",
-      "java": "17",
+      "java": "25",
       "fabricLoader": "0.14.24",
       "fabricApi": "0.77.0+1.18.2",
       "geckolib": "3.0.80",
       "loom": "1.0-SNAPSHOT",
       "enabled": true,
-      "note": "GeckoLib 3.x，API 与现版本差异很大；需独立代码；等代码注入"
+      "note": "GeckoLib 3.x，API 与现版本差异很大；需独立代码；等代码注入",
+      "javaRuntime": "17"
     },
     {
       "id": "1.16.5",
@@ -149,13 +158,14 @@
       "label": "Minecraft 1.16.5 · Fabric",
       "status": "planned",
       "path": "versions/1.16.5",
-      "java": "8",
+      "java": "25",
       "fabricLoader": "0.14.21",
       "fabricApi": "0.42.0+1.16",
       "geckolib": "3.0.107",
       "loom": "0.10-SNAPSHOT",
       "enabled": true,
-      "note": "老牌热门版本；GeckoLib 3.x；Java 8；需独立代码；等代码注入"
+      "note": "老牌热门版本；GeckoLib 3.x；Java 8；需独立代码；等代码注入",
+      "javaRuntime": "8"
     }
   ]
 }
