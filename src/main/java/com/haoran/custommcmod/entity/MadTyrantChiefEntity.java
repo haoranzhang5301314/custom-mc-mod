@@ -9,7 +9,6 @@ import com.geckolib.util.GeckoLibUtil;
 import com.haoran.custommcmod.config.ModConfig;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -21,13 +20,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
+    private static final double BASE_MOVEMENT_SPEED = 0.28;
+
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.mad_tyrant_chief.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.mad_tyrant_chief.walk");
     private static final RawAnimation PHASE_SHIFT = RawAnimation.begin().thenPlay("animation.mad_tyrant_chief.phase_shift");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int phase = 1;
-    private int pulseCooldown = 100;
+    private int pulseCooldown = 0;
 
     public MadTyrantChiefEntity(EntityType<? extends MadTyrantChiefEntity> type, Level level) {
         super(type, level);
@@ -37,7 +38,7 @@ public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, ModConfig.bossHealth)
-                .add(Attributes.MOVEMENT_SPEED, 0.28)
+                .add(Attributes.MOVEMENT_SPEED, BASE_MOVEMENT_SPEED)
                 .add(Attributes.ATTACK_DAMAGE, ModConfig.bossMeleeDamage)
                 .add(Attributes.FOLLOW_RANGE, 48.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.85);
@@ -59,38 +60,66 @@ public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
         }
 
         updatePhase();
+
+        // Phase one is melee-focused; pulse cooldowns only run in phases two and three.
+        if (phase < 2) {
+            pulseCooldown = 0;
+            return;
+        }
+
         if (pulseCooldown > 0) {
             pulseCooldown--;
-        } else if (this.getTarget() instanceof Player) {
+        } else if (this.getTarget() instanceof Player target
+                && target.distanceToSqr(this) <= getPulseRadius() * getPulseRadius()) {
             performPulse(serverLevel);
-            pulseCooldown = phase == 3 ? ModConfig.phaseThreePulseCooldown : ModConfig.phaseTwoPulseCooldown;
+            pulseCooldown = phase == 3
+                    ? ModConfig.phaseThreePulseCooldown
+                    : ModConfig.phaseTwoPulseCooldown;
         }
     }
 
     private void updatePhase() {
         double healthRatio = this.getHealth() / this.getMaxHealth();
         int nextPhase = healthRatio <= 0.33 ? 3 : healthRatio <= 0.66 ? 2 : 1;
-        if (nextPhase != phase) {
-            phase = nextPhase;
-            this.triggerAnim("movement", "phase_shift");
-            if (this.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
-                this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(
-                        ModConfig.bossMeleeDamage * (phase == 3 ? 1.65 : phase == 2 ? 1.3 : 1.0));
-            }
-            this.heal(Math.min(18.0f, this.getMaxHealth() * 0.04f));
-            pulseCooldown = 30;
+
+        // Phase transitions are one-way: the transition heal must not return the boss
+        // to an earlier phase when its health rises above a threshold.
+        if (nextPhase <= phase) {
+            return;
         }
+
+        phase = nextPhase;
+        this.triggerAnim("movement", "phase_shift");
+
+        if (this.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
+            this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(
+                    ModConfig.bossMeleeDamage * (phase == 3 ? 1.65 : 1.3));
+        }
+        if (this.getAttribute(Attributes.MOVEMENT_SPEED) != null) {
+            this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(
+                    BASE_MOVEMENT_SPEED * (phase == 3 ? 1.30 : 1.15));
+        }
+
+        this.heal(Math.min(18.0f, this.getMaxHealth() * 0.04f));
+        pulseCooldown = 30;
+    }
+
+    private double getPulseRadius() {
+        return phase == 3 ? 8.0 : 6.0;
     }
 
     /** A purely in-game shockwave; its radius and damage are configurable. */
     private void performPulse(ServerLevel serverLevel) {
-        if (phase < 2) {
-            return;
-        }
-        double radius = phase == 3 ? 8.0 : 6.0;
-        float damage = (float)(phase == 3 ? ModConfig.phaseThreePulseDamage : ModConfig.phaseTwoPulseDamage);
-        for (Player player : serverLevel.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(radius))) {
-            if (player.isAlive() && !player.isSpectator()) {
+        double radius = getPulseRadius();
+        double radiusSquared = radius * radius;
+        float damage = (float)(phase == 3
+                ? ModConfig.phaseThreePulseDamage
+                : ModConfig.phaseTwoPulseDamage);
+
+        for (Player player : serverLevel.getEntitiesOfClass(
+                Player.class, this.getBoundingBox().inflate(radius))) {
+            if (player.isAlive() && !player.isSpectator()
+                    && player.distanceToSqr(this) <= radiusSquared) {
                 player.hurtServer(serverLevel, this.damageSources().magic(), damage);
             }
         }
@@ -102,7 +131,7 @@ public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>( "movement", 5, state ->
+        controllers.add(new AnimationController<>("movement", 5, state ->
                 state.isMoving() ? state.setAndContinue(WALK) : state.setAndContinue(IDLE))
                 .triggerableAnim("phase_shift", PHASE_SHIFT));
     }
