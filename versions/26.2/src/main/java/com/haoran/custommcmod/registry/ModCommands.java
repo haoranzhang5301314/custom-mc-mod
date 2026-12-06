@@ -26,16 +26,19 @@ public final class ModCommands {
     private ModCommands() {}
 
     public static void register() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-                dispatcher.register(Commands.literal("custommcmod")
-                        .requires(source -> source.hasPermission(REQUIRED_PERMISSION_LEVEL))
-                        .then(Commands.literal("summon")
-                                .executes(context -> summon(context, 1))
-                                .then(Commands.argument("phase", IntegerArgumentType.integer(1, 3))
-                                        .executes(context -> summon(
-                                                context, IntegerArgumentType.getInteger(context, "phase")))))
-                        .then(Commands.literal("reload").executes(ModCommands::reload))
-                        .then(Commands.literal("status").executes(ModCommands::status)));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            dispatcher.register(
+                    Commands.literal("custommcmod")
+                            .requires(source -> source.hasPermission(REQUIRED_PERMISSION_LEVEL))
+                            .then(Commands.literal("summon")
+                                    .executes(context -> summon(context, 1))
+                                    .then(Commands.argument("phase", IntegerArgumentType.integer(1, 3))
+                                            .executes(context -> summon(
+                                                    context, IntegerArgumentType.getInteger(context, "phase")))))
+                            .then(Commands.literal("reload").executes(ModCommands::reload))
+                            .then(Commands.literal("status").executes(ModCommands::status))
+            );
+        });
     }
 
     private static int summon(CommandContext<CommandSourceStack> context, int phase)
