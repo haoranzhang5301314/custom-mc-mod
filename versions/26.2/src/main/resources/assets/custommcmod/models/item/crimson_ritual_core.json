@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "custommcmod:item/crimson_ritual_core"
+  }
+}

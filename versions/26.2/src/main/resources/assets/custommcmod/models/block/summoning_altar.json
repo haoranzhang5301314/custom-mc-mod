@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "custommcmod:block/summoning_altar",
+    "particle": "custommcmod:block/summoning_altar"
+  }
+}
