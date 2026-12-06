@@ -20,7 +20,6 @@ import java.util.Locale;
 
 /** Registers the permission-gated server commands for the mod. */
 public final class ModCommands {
-    private static final int REQUIRED_PERMISSION_LEVEL = 2;
     private static final double STATUS_RADIUS = 64.0;
 
     private ModCommands() {}
@@ -29,7 +28,7 @@ public final class ModCommands {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(
                     Commands.literal("custommcmod")
-                            .requires(source -> source.hasPermission(REQUIRED_PERMISSION_LEVEL))
+                            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                             .then(Commands.literal("summon")
                                     .executes(context -> summon(context, 1))
                                     .then(Commands.argument("phase", IntegerArgumentType.integer(1, 3))
@@ -45,7 +44,7 @@ public final class ModCommands {
             throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         ServerPlayer player = source.getPlayerOrException();
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = (ServerLevel) player.level();
 
         MadTyrantChiefEntity boss = ModEntities.MAD_TYRANT_CHIEF.create(
                 level, EntitySpawnReason.COMMAND);
@@ -54,7 +53,7 @@ public final class ModCommands {
             return 0;
         }
 
-        boss.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0.0f);
+        boss.setPos(player.getX(), player.getY(), player.getZ());
         boss.setInitialPhase(phase);
         if (!level.addFreshEntity(boss)) {
             source.sendFailure(Component.literal("狂徒魔酋长未能加入当前世界。"));
@@ -122,8 +121,11 @@ public final class ModCommands {
     }
 
     private static List<MadTyrantChiefEntity> findNearbyBosses(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return List.of();
+        }
         AABB area = player.getBoundingBox().inflate(STATUS_RADIUS);
-        return player.serverLevel().getEntitiesOfClass(MadTyrantChiefEntity.class, area)
+        return serverLevel.getEntitiesOfClass(MadTyrantChiefEntity.class, area)
                 .stream()
                 .filter(MadTyrantChiefEntity::isAlive)
                 .toList();
