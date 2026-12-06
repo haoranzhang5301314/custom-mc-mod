@@ -1,0 +1,27 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.mad_tyrant_chief.idle": {
+      "loop": true,
+      "animation_length": 2.0,
+      "bones": {
+        "body": {"position": {"0.0": [0, 0, 0], "1.0": [0, 0.25, 0], "2.0": [0, 0, 0]}},
+        "head": {"rotation": {"0.0": [0, 0, 0], "1.0": [0, 1, 0], "2.0": [0, 0, 0]}}
+      }
+    },
+    "animation.mad_tyrant_chief.walk": {
+      "loop": true,
+      "animation_length": 1.0,
+      "bones": {
+        "left_leg": {"rotation": {"0.0": [28, 0, 0], "0.5": [-28, 0, 0], "1.0": [28, 0, 0]}},
+        "right_leg": {"rotation": {"0.0": [-28, 0, 0], "0.5": [28, 0, 0], "1.0": [-28, 0, 0]}}
+      }
+    },
+    "animation.mad_tyrant_chief.phase_shift": {
+      "animation_length": 1.2,
+      "bones": {
+        "body": {"scale": {"0.0": [1, 1, 1], "0.6": [1.15, 1.15, 1.15], "1.2": [1, 1, 1]}}
+      }
+    }
+  }
+}
