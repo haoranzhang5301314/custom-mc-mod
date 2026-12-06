@@ -21,9 +21,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
-    private static final double BASE_MOVEMENT_SPEED = 0.28;
-    private static final int PHASE_TRANSITION_PULSE_DELAY_TICKS = 30;
-
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.mad_tyrant_chief.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.mad_tyrant_chief.walk");
     private static final RawAnimation PHASE_SHIFT = RawAnimation.begin().thenPlay("animation.mad_tyrant_chief.phase_shift");
@@ -32,29 +29,45 @@ public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlay("animation.mad_tyrant_chief.death");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private MeleeAttackGoal meleeAttackGoal;
+    private LookAtPlayerGoal lookAtPlayerGoal;
     private int phase = 1;
     private int pulseCooldown = 0;
 
     public MadTyrantChiefEntity(EntityType<? extends MadTyrantChiefEntity> type, Level level) {
         super(type, level);
-        this.xpReward = 80;
+        this.xpReward = ModConfig.bossExperienceReward;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, ModConfig.bossHealth)
-                .add(Attributes.MOVEMENT_SPEED, BASE_MOVEMENT_SPEED)
+                .add(Attributes.MOVEMENT_SPEED, ModConfig.bossMovementSpeed)
                 .add(Attributes.ATTACK_DAMAGE, ModConfig.bossMeleeDamage)
-                .add(Attributes.FOLLOW_RANGE, 48.0)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.85);
+                .add(Attributes.FOLLOW_RANGE, ModConfig.bossFollowRange)
+                .add(Attributes.KNOCKBACK_RESISTANCE, ModConfig.bossKnockbackResistance);
     }
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.05, true));
-        this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 24.0f));
+        refreshConfigurableGoals();
         this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    /** Replaces config-driven goals so /custommcmod reload also affects existing nearby Bosses. */
+    private void refreshConfigurableGoals() {
+        if (this.meleeAttackGoal != null) {
+            this.goalSelector.removeGoal(this.meleeAttackGoal);
+        }
+        if (this.lookAtPlayerGoal != null) {
+            this.goalSelector.removeGoal(this.lookAtPlayerGoal);
+        }
+
+        this.meleeAttackGoal = new MeleeAttackGoal(this, ModConfig.meleeGoalSpeed, true);
+        this.lookAtPlayerGoal = new LookAtPlayerGoal(this, Player.class, (float)ModConfig.lookAtPlayerRange);
+        this.goalSelector.addGoal(1, this.meleeAttackGoal);
+        this.goalSelector.addGoal(2, this.lookAtPlayerGoal);
     }
 
     @Override
@@ -85,10 +98,11 @@ public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
 
     private void updatePhase() {
         double healthRatio = this.getHealth() / this.getMaxHealth();
-        int nextPhase = healthRatio <= 0.33 ? 3 : healthRatio <= 0.66 ? 2 : 1;
+        int nextPhase = healthRatio <= ModConfig.phaseThreeHealthThreshold
+                ? 3
+                : healthRatio <= ModConfig.phaseTwoHealthThreshold ? 2 : 1;
 
-        // Phase transitions are one-way: the transition heal must not return the boss
-        // to an earlier phase when its health rises above a threshold.
+        // Phase transitions are one-way: config reloads and transition healing never lower phase.
         if (nextPhase <= phase) {
             return;
         }
@@ -97,13 +111,20 @@ public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
         this.triggerAnim("movement", "phase_shift");
         applyPhaseAttributes();
 
-        this.heal(Math.min(18.0f, this.getMaxHealth() * 0.04f));
-        pulseCooldown = PHASE_TRANSITION_PULSE_DELAY_TICKS;
+        float healAmount = (float)Math.min(
+                ModConfig.phaseTransitionHealCap,
+                this.getMaxHealth() * ModConfig.phaseTransitionHealPercent);
+        this.heal(healAmount);
+        pulseCooldown = ModConfig.phaseTransitionPulseDelayTicks;
     }
 
     private void applyPhaseAttributes() {
-        double damageMultiplier = phase == 3 ? 1.65 : phase == 2 ? 1.30 : 1.0;
-        double speedMultiplier = phase == 3 ? 1.30 : phase == 2 ? 1.15 : 1.0;
+        double damageMultiplier = phase == 3
+                ? ModConfig.phaseThreeMeleeDamageMultiplier
+                : phase == 2 ? ModConfig.phaseTwoMeleeDamageMultiplier : 1.0;
+        double speedMultiplier = phase == 3
+                ? ModConfig.phaseThreeMovementSpeedMultiplier
+                : phase == 2 ? ModConfig.phaseTwoMovementSpeedMultiplier : 1.0;
 
         AttributeInstance attackDamage = this.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attackDamage != null) {
@@ -112,7 +133,7 @@ public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
 
         AttributeInstance movementSpeed = this.getAttribute(Attributes.MOVEMENT_SPEED);
         if (movementSpeed != null) {
-            movementSpeed.setBaseValue(BASE_MOVEMENT_SPEED * speedMultiplier);
+            movementSpeed.setBaseValue(ModConfig.bossMovementSpeed * speedMultiplier);
         }
     }
 
@@ -120,33 +141,44 @@ public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
     public void setInitialPhase(int initialPhase) {
         this.phase = Math.max(1, Math.min(3, initialPhase));
         applyPhaseAttributes();
-        this.pulseCooldown = this.phase == 1 ? 0 : PHASE_TRANSITION_PULSE_DELAY_TICKS;
+        this.pulseCooldown = this.phase == 1 ? 0 : ModConfig.phaseTransitionPulseDelayTicks;
     }
 
-    /** Reapplies the current config while preserving the boss' health percentage. */
+    /** Reapplies all reloadable settings while preserving the Boss' health percentage. */
     public void refreshConfig() {
         double oldMaxHealth = this.getMaxHealth();
         double healthRatio = oldMaxHealth > 0.0 ? this.getHealth() / oldMaxHealth : 1.0;
 
-        AttributeInstance maxHealth = this.getAttribute(Attributes.MAX_HEALTH);
-        if (maxHealth != null) {
-            maxHealth.setBaseValue(ModConfig.bossHealth);
-        }
+        setAttributeBaseValue(Attributes.MAX_HEALTH, ModConfig.bossHealth);
+        setAttributeBaseValue(Attributes.FOLLOW_RANGE, ModConfig.bossFollowRange);
+        setAttributeBaseValue(Attributes.KNOCKBACK_RESISTANCE, ModConfig.bossKnockbackResistance);
 
         double newMaxHealth = this.getMaxHealth();
         this.setHealth((float)Math.max(1.0, Math.min(newMaxHealth, healthRatio * newMaxHealth)));
+        this.xpReward = ModConfig.bossExperienceReward;
         applyPhaseAttributes();
+        refreshConfigurableGoals();
 
         if (this.phase >= 2) {
             int configuredCooldown = this.phase == 3
                     ? ModConfig.phaseThreePulseCooldown
                     : ModConfig.phaseTwoPulseCooldown;
-            this.pulseCooldown = Math.min(this.pulseCooldown, configuredCooldown);
+            this.pulseCooldown = Math.min(
+                    this.pulseCooldown,
+                    Math.min(configuredCooldown, ModConfig.phaseTransitionPulseDelayTicks));
+        }
+    }
+
+    private void setAttributeBaseValue(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
+                                       double value) {
+        AttributeInstance instance = this.getAttribute(attribute);
+        if (instance != null) {
+            instance.setBaseValue(value);
         }
     }
 
     private double getPulseRadius() {
-        return phase == 3 ? 8.0 : 6.0;
+        return phase == 3 ? ModConfig.phaseThreePulseRadius : ModConfig.phaseTwoPulseRadius;
     }
 
     /** A purely in-game shockwave; its radius and damage are configurable. */
@@ -178,7 +210,7 @@ public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
         }
     }
 
-    /** Starts the final visual response when the server reports this boss died. */
+    /** Starts the final visual response when the server reports this Boss died. */
     public void playDeathAnimation() {
         if (!this.level().isClientSide()) {
             this.triggerAnim("movement", "death");

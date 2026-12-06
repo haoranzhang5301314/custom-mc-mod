@@ -107,16 +107,36 @@ public final class ModCommands {
             }
         }
 
-        String configMessage = String.format(
+        String baseConfig = String.format(
                 Locale.ROOT,
-                "配置：最大生命 %.1f，基础近战伤害 %.1f；阶段二/三脉冲伤害 %.1f / %.1f，冷却 %d / %d tick",
-                ModConfig.bossHealth,
-                ModConfig.bossMeleeDamage,
-                ModConfig.phaseTwoPulseDamage,
-                ModConfig.phaseThreePulseDamage,
-                ModConfig.phaseTwoPulseCooldown,
-                ModConfig.phaseThreePulseCooldown);
-        source.sendSuccess(() -> Component.literal(configMessage), false);
+                "基础配置：生命 %.1f，近战 %.1f，移速 %.2f，追踪 %.1f，抗击退 %.2f，经验 %d",
+                ModConfig.bossHealth, ModConfig.bossMeleeDamage, ModConfig.bossMovementSpeed,
+                ModConfig.bossFollowRange, ModConfig.bossKnockbackResistance, ModConfig.bossExperienceReward);
+        source.sendSuccess(() -> Component.literal(baseConfig), false);
+
+        String aiConfig = String.format(
+                Locale.ROOT,
+                "AI 配置：近战寻路速度 %.2f，注视范围 %.1f",
+                ModConfig.meleeGoalSpeed, ModConfig.lookAtPlayerRange);
+        source.sendSuccess(() -> Component.literal(aiConfig), false);
+
+        String phaseConfig = String.format(
+                Locale.ROOT,
+                "阶段配置：阈值 %.2f / %.2f，伤害倍率 %.2f / %.2f，移速倍率 %.2f / %.2f，回血 %.2f%%（上限 %.1f）",
+                ModConfig.phaseTwoHealthThreshold, ModConfig.phaseThreeHealthThreshold,
+                ModConfig.phaseTwoMeleeDamageMultiplier, ModConfig.phaseThreeMeleeDamageMultiplier,
+                ModConfig.phaseTwoMovementSpeedMultiplier, ModConfig.phaseThreeMovementSpeedMultiplier,
+                ModConfig.phaseTransitionHealPercent * 100.0, ModConfig.phaseTransitionHealCap);
+        source.sendSuccess(() -> Component.literal(phaseConfig), false);
+
+        String pulseConfig = String.format(
+                Locale.ROOT,
+                "脉冲配置：半径 %.1f / %.1f，伤害 %.1f / %.1f，冷却 %d / %d tick，转换等待 %d tick",
+                ModConfig.phaseTwoPulseRadius, ModConfig.phaseThreePulseRadius,
+                ModConfig.phaseTwoPulseDamage, ModConfig.phaseThreePulseDamage,
+                ModConfig.phaseTwoPulseCooldown, ModConfig.phaseThreePulseCooldown,
+                ModConfig.phaseTransitionPulseDelayTicks);
+        source.sendSuccess(() -> Component.literal(pulseConfig), false);
         return 1;
     }
 
