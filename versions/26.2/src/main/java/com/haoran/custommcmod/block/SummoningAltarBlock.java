@@ -53,12 +53,13 @@ public final class SummoningAltarBlock extends Block {
         }
 
         // 1. Material check (creative players do not consume items).
-        ItemStack ritualCore = findRitualCore(serverPlayer);
         boolean creative = serverPlayer.getAbilities().instabuild;
+        int ritualCoreCount = countRitualCores(serverPlayer);
         if (ModConfig.altarRequireIngredients && !creative
-                && (ritualCore == null || ritualCore.getCount() < ModConfig.altarIngredientCount)) {
+                && ritualCoreCount < ModConfig.altarIngredientCount) {
             serverPlayer.sendSystemMessage(Component.literal(
-                    "召唤失败：需要 " + ModConfig.altarIngredientCount + " 个猩红仪式核心。"));
+                    "召唤失败：需要 " + ModConfig.altarIngredientCount + " 个猩红仪式核心，背包中只有 "
+                            + ritualCoreCount + " 个。"));
             return InteractionResult.SUCCESS;
         }
 
@@ -121,8 +122,8 @@ public final class SummoningAltarBlock extends Block {
             return InteractionResult.SUCCESS;
         }
 
-        if (ModConfig.altarRequireIngredients && !creative && ritualCore != null) {
-            ritualCore.shrink(ModConfig.altarIngredientCount);
+        if (ModConfig.altarRequireIngredients && !creative) {
+            consumeRitualCores(serverPlayer, ModConfig.altarIngredientCount);
         }
         long cooldownTicks = (long)ModConfig.altarCooldownSeconds * TICKS_PER_SECOND;
         COOLDOWNS.put(key, now + cooldownTicks);
@@ -137,14 +138,29 @@ public final class SummoningAltarBlock extends Block {
         return InteractionResult.SUCCESS;
     }
 
-    private static ItemStack findRitualCore(ServerPlayer player) {
+    private static int countRitualCores(ServerPlayer player) {
+        int total = 0;
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
             if (stack.is(ModAltarContent.CRIMSON_RITUAL_CORE)) {
-                return stack;
+                total += stack.getCount();
             }
         }
-        return null;
+        return total;
+    }
+
+    /** Consumes the requested amount across multiple inventory stacks. */
+    private static void consumeRitualCores(ServerPlayer player, int amount) {
+        int remaining = amount;
+        for (int slot = 0; slot < player.getInventory().getContainerSize() && remaining > 0; slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (!stack.is(ModAltarContent.CRIMSON_RITUAL_CORE)) {
+                continue;
+            }
+            int consumed = Math.min(remaining, stack.getCount());
+            stack.shrink(consumed);
+            remaining -= consumed;
+        }
     }
 
     private static void pruneExpiredCooldowns(long now) {
