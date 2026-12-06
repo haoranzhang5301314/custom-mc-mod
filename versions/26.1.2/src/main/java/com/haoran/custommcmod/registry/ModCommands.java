@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
@@ -54,7 +55,7 @@ public final class ModCommands {
         ServerPlayer player = source.getPlayerOrException();
         ItemStack stack = new ItemStack(ModAltarContent.CRIMSON_RITUAL_CORE, count);
         if (!player.getInventory().add(stack) && !stack.isEmpty()) {
-            player.drop(stack, false);
+            Block.popResource(player.level(), player.blockPosition(), stack);
         }
         source.sendSuccess(
                 () -> Component.literal("已给予 " + count + " 个猩红仪式核心。"),
