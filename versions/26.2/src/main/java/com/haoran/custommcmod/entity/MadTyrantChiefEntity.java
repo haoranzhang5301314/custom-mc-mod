@@ -9,6 +9,7 @@ import com.geckolib.util.GeckoLibUtil;
 import com.haoran.custommcmod.config.ModConfig;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.Level;
 
 public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
     private static final double BASE_MOVEMENT_SPEED = 0.28;
+    private static final int PHASE_TRANSITION_PULSE_DELAY_TICKS = 30;
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.mad_tyrant_chief.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.mad_tyrant_chief.walk");
@@ -93,18 +95,54 @@ public class MadTyrantChiefEntity extends PathfinderMob implements GeoEntity {
 
         phase = nextPhase;
         this.triggerAnim("movement", "phase_shift");
-
-        if (this.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
-            this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(
-                    ModConfig.bossMeleeDamage * (phase == 3 ? 1.65 : 1.3));
-        }
-        if (this.getAttribute(Attributes.MOVEMENT_SPEED) != null) {
-            this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(
-                    BASE_MOVEMENT_SPEED * (phase == 3 ? 1.30 : 1.15));
-        }
+        applyPhaseAttributes();
 
         this.heal(Math.min(18.0f, this.getMaxHealth() * 0.04f));
-        pulseCooldown = 30;
+        pulseCooldown = PHASE_TRANSITION_PULSE_DELAY_TICKS;
+    }
+
+    private void applyPhaseAttributes() {
+        double damageMultiplier = phase == 3 ? 1.65 : phase == 2 ? 1.30 : 1.0;
+        double speedMultiplier = phase == 3 ? 1.30 : phase == 2 ? 1.15 : 1.0;
+
+        AttributeInstance attackDamage = this.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attackDamage != null) {
+            attackDamage.setBaseValue(ModConfig.bossMeleeDamage * damageMultiplier);
+        }
+
+        AttributeInstance movementSpeed = this.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (movementSpeed != null) {
+            movementSpeed.setBaseValue(BASE_MOVEMENT_SPEED * speedMultiplier);
+        }
+    }
+
+    /** Sets the phase immediately after a command-created entity is constructed. */
+    public void setInitialPhase(int initialPhase) {
+        this.phase = Math.max(1, Math.min(3, initialPhase));
+        applyPhaseAttributes();
+        this.pulseCooldown = this.phase == 1 ? 0 : PHASE_TRANSITION_PULSE_DELAY_TICKS;
+    }
+
+    /** Reapplies the current config while preserving the boss' health percentage. */
+    public void refreshConfig() {
+        double oldMaxHealth = this.getMaxHealth();
+        double healthRatio = oldMaxHealth > 0.0 ? this.getHealth() / oldMaxHealth : 1.0;
+
+        AttributeInstance maxHealth = this.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth != null) {
+            maxHealth.setBaseValue(ModConfig.bossHealth);
+        }
+
+        double newMaxHealth = this.getMaxHealth();
+        this.setHealth((float)Math.max(1.0, Math.min(newMaxHealth, healthRatio * newMaxHealth)));
+        applyPhaseAttributes();
+
+        if (this.phase >= 2) {
+            int configuredCooldown = this.phase == 3
+                    ? ModConfig.phaseThreePulseCooldown
+                    : ModConfig.phaseTwoPulseCooldown;
+            this.pulseCooldown = Math.min(this.pulseCooldown, configuredCooldown);
+        }
     }
 
     private double getPulseRadius() {

@@ -1,0 +1,128 @@
+package com.haoran.custommcmod.registry;
+
+import com.haoran.custommcmod.config.ModConfig;
+import com.haoran.custommcmod.entity.MadTyrantChiefEntity;
+import com.haoran.custommcmod.entity.ModEntities;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.phys.AABB;
+
+import java.util.List;
+import java.util.Locale;
+
+/** Registers the permission-gated server commands for the mod. */
+public final class ModCommands {
+    private static final int REQUIRED_PERMISSION_LEVEL = 2;
+    private static final double STATUS_RADIUS = 64.0;
+
+    private ModCommands() {}
+
+    public static void register() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                dispatcher.register(Commands.literal("custommcmod")
+                        .requires(source -> source.hasPermission(REQUIRED_PERMISSION_LEVEL))
+                        .then(Commands.literal("summon")
+                                .executes(context -> summon(context, 1))
+                                .then(Commands.argument("phase", IntegerArgumentType.integer(1, 3))
+                                        .executes(context -> summon(
+                                                context, IntegerArgumentType.getInteger(context, "phase")))))
+                        .then(Commands.literal("reload").executes(ModCommands::reload))
+                        .then(Commands.literal("status").executes(ModCommands::status)));
+    }
+
+    private static int summon(CommandContext<CommandSourceStack> context, int phase)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        ServerLevel level = player.serverLevel();
+
+        MadTyrantChiefEntity boss = ModEntities.MAD_TYRANT_CHIEF.create(
+                level, EntitySpawnReason.COMMAND);
+        if (boss == null) {
+            source.sendFailure(Component.literal("无法创建狂徒魔酋长实体，请检查模组日志。"));
+            return 0;
+        }
+
+        boss.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0.0f);
+        boss.setInitialPhase(phase);
+        if (!level.addFreshEntity(boss)) {
+            source.sendFailure(Component.literal("狂徒魔酋长未能加入当前世界。"));
+            return 0;
+        }
+
+        source.sendSuccess(
+                () -> Component.literal("已在玩家位置召唤狂徒魔酋长，初始阶段：" + phase),
+                false);
+        return 1;
+    }
+
+    private static int reload(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+
+        if (!ModConfig.load()) {
+            source.sendFailure(Component.literal("配置重载失败，请检查 config/custommcmod.properties 与日志。"));
+            return 0;
+        }
+
+        List<MadTyrantChiefEntity> bosses = findNearbyBosses(player);
+        for (MadTyrantChiefEntity boss : bosses) {
+            boss.refreshConfig();
+        }
+
+        source.sendSuccess(
+                () -> Component.literal("配置已重载，并刷新附近 Boss 数量：" + bosses.size()),
+                false);
+        return 1;
+    }
+
+    private static int status(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        List<MadTyrantChiefEntity> bosses = findNearbyBosses(player);
+
+        if (bosses.isEmpty()) {
+            source.sendSuccess(
+                    () -> Component.literal("当前维度 " + (int)STATUS_RADIUS + " 格范围内没有存活的狂徒魔酋长。"),
+                    false);
+        } else {
+            for (MadTyrantChiefEntity boss : bosses) {
+                String message = String.format(
+                        Locale.ROOT,
+                        "狂徒魔酋长 #%d：阶段 %d，生命值 %.1f / %.1f",
+                        boss.getId(), boss.getPhase(), boss.getHealth(), boss.getMaxHealth());
+                source.sendSuccess(() -> Component.literal(message), false);
+            }
+        }
+
+        String configMessage = String.format(
+                Locale.ROOT,
+                "配置：最大生命 %.1f，基础近战伤害 %.1f；阶段二/三脉冲伤害 %.1f / %.1f，冷却 %d / %d tick",
+                ModConfig.bossHealth,
+                ModConfig.bossMeleeDamage,
+                ModConfig.phaseTwoPulseDamage,
+                ModConfig.phaseThreePulseDamage,
+                ModConfig.phaseTwoPulseCooldown,
+                ModConfig.phaseThreePulseCooldown);
+        source.sendSuccess(() -> Component.literal(configMessage), false);
+        return 1;
+    }
+
+    private static List<MadTyrantChiefEntity> findNearbyBosses(ServerPlayer player) {
+        AABB area = player.getBoundingBox().inflate(STATUS_RADIUS);
+        return player.serverLevel().getEntitiesOfClass(MadTyrantChiefEntity.class, area)
+                .stream()
+                .filter(MadTyrantChiefEntity::isAlive)
+                .toList();
+    }
+}
