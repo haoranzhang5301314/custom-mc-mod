@@ -3,10 +3,8 @@
 	"id": "custommcmod",
 	"version": "${version}",
 	"name": "自制MC模组",
-	"description": "自制的 Minecraft Fabric 模组，由 GitHub Actions 云端构建。",
-	"authors": [
-		"HaoRan"
-	],
+	"description": "自制的 Minecraft Fabric 模组，包含狂徒魔酋长 Boss 内容。",
+	"authors": ["HaoRan"],
 	"contact": {
 		"homepage": "https://github.com/haoranzhang5301314/custom-mc-mod",
 		"sources": "https://github.com/haoranzhang5301314/custom-mc-mod"
@@ -15,12 +13,8 @@
 	"icon": "assets/custommcmod/icon.png",
 	"environment": "*",
 	"entrypoints": {
-		"main": [
-			"com.haoran.custommcmod.CustomMcMod"
-		],
-		"client": [
-			"com.haoran.custommcmod.client.CustomMcModClient"
-		]
+		"main": ["com.haoran.custommcmod.CustomMcMod"],
+		"client": ["com.haoran.custommcmod.client.CustomMcModClient"]
 	},
 	"mixins": [
 		"custommcmod.mixins.json",
@@ -33,6 +27,7 @@
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.3",
 		"java": ">=25",
-		"fabric-api": "*"
+		"fabric-api": "*",
+		"geckolib": ">=5.5.7"
 	}
 }
