@@ -1,7 +1,7 @@
 package com.haoran.custommcmod.registry;
 
 import com.haoran.custommcmod.CustomMcMod;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -49,9 +49,9 @@ public final class ModAltarContent {
     private ModAltarContent() {}
 
     public static void register() {
-        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
-            entries.accept(SUMMONING_ALTAR_ITEM);
-            entries.accept(CRIMSON_RITUAL_CORE);
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> {
+            output.accept(SUMMONING_ALTAR_ITEM);
+            output.accept(CRIMSON_RITUAL_CORE);
         });
         CustomMcMod.LOGGER.info("已注册下界召唤祭坛与猩红仪式核心");
     }
