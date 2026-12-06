@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "custommcmod:block/summoning_altar"
+  }
+}
