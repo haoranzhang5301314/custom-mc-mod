@@ -24,9 +24,11 @@ public final class ModConfig {
 
     private ModConfig() {}
 
-    public static void load() {
+    public static boolean load() {
         try {
             Files.createDirectories(FILE.getParent());
+            // Clear old in-memory keys so removed properties fall back to their defaults.
+            VALUES.clear();
             if (Files.exists(FILE)) {
                 try (Reader reader = Files.newBufferedReader(FILE)) {
                     VALUES.load(reader);
@@ -39,8 +41,10 @@ public final class ModConfig {
             phaseTwoPulseCooldown = integer("phase_two_pulse_cooldown", 160, 40, 1200);
             phaseThreePulseCooldown = integer("phase_three_pulse_cooldown", 100, 30, 1200);
             saveDefaults();
+            return true;
         } catch (IOException exception) {
             CustomMcMod.LOGGER.error("无法读取狂徒魔酋长配置", exception);
+            return false;
         }
     }
 
