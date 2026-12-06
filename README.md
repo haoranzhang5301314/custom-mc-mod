@@ -12,6 +12,14 @@
 | Fabric Loom | 1.19-SNAPSHOT |
 | Java（编译/运行） | 25 |
 | Gradle Wrapper | 9.8.2 |
+| GeckoLib | 5.5.7（运行客户端需安装） |
+
+## 当前内容
+
+- 狂徒魔酋长 Boss：实体 ID 为 `custommcmod:mad_tyrant_chief`，可使用 `/summon custommcmod:mad_tyrant_chief` 召唤。
+- 三阶段战斗逻辑、GeckoLib 模型与动画资源。
+- 配置文件：首次启动后生成 `config/custommcmod.properties`，可调整 Boss 生命值、近战伤害、阶段脉冲伤害与冷却。
+- Boss 基础掉落：绿宝石与紫水晶碎片（本次新增）。
 
 ## 多版本云端构建矩阵（主要方式）
 
@@ -44,25 +52,25 @@ loom_version=1.19-SNAPSHOT    # 构建插件
 
 ```
 src/main/java/com/haoran/custommcmod/     # 模组主逻辑（Common 端）
-  CustomMcMod.java                        # 主入口：注册物品/方块/命令
-  mixin/CustomMcMixin.java                # 示例 Mixin 注入点
+  CustomMcMod.java                        # 主入口
+  config/ModConfig.java                   # Boss 难度配置
+  entity/                                 # Boss 实体与注册
 src/client/java/com/haoran/custommcmod/   # 客户端专属逻辑
-  client/CustomMcModClient.java
-  client/mixin/CustomMcMixinClient.java
+  client/                                 # GeckoLib 模型、渲染与客户端入口
 src/main/resources/
-  fabric.mod.json                         # 模组元数据（ID/名称/入口点/依赖）
-  custommcmod.mixins.json
-  assets/custommcmod/icon.png             # 模组图标
-src/client/resources/
-  custommcmod.client.mixins.json
+  data/custommcmod/loot_table/            # Boss 掉落表
+  assets/custommcmod/geckolib/            # GeckoLib 模型与动画
+  assets/custommcmod/textures/entity/     # 实体纹理
 .github/workflows/build.yml               # 云端构建配置
 ```
 
 ## 开发约定
 
 - 模组 ID：`custommcmod`，代码包名：`com.haoran.custommcmod`
-- 加内容 → 改 `CustomMcMod.onInitialize()` 或新增类 → push → 云端构建
-- 构建失败：Actions 运行页看红色步骤的日志，修完再 push
+- MC 26.3 + GeckoLib 5.5.7：`PathfinderMob` 位于 `net.minecraft.world.entity`；`GeoEntityRenderer` 使用实体与渲染状态两个泛型；渲染注册使用 Fabric 的 `EntityRendererRegistry.register`
+- 新增依赖统一使用 `implementation`，不要使用 `modImplementation`
+- 加内容 → push → 云端构建；提交前先读取最新 `main`
+- 构建失败：Actions 运行页看失败 job 日志，修完再 push
 - 本地想跑构建需要 JDK 25：`./gradlew build`
 
 ## License
