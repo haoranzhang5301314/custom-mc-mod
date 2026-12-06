@@ -1,6 +1,7 @@
 package com.haoran.custommcmod.registry;
 
 import com.haoran.custommcmod.CustomMcMod;
+import com.haoran.custommcmod.block.SummoningAltarBlock;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -15,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
  * Registers the Nether-themed summoning altar and its ritual-core item.
- * M5-A only defines content; summoning behavior is implemented in M5-B.
+ * Registers altar content and delegates server-side summoning to SummoningAltarBlock.
  */
 public final class ModAltarContent {
     public static final ResourceKey<Block> SUMMONING_ALTAR_BLOCK_KEY =
@@ -28,7 +29,7 @@ public final class ModAltarContent {
     public static final Block SUMMONING_ALTAR = Registry.register(
             BuiltInRegistries.BLOCK,
             SUMMONING_ALTAR_BLOCK_KEY,
-            new Block(BlockBehaviour.Properties.of()
+            new SummoningAltarBlock(BlockBehaviour.Properties.of()
                     .setId(SUMMONING_ALTAR_BLOCK_KEY)
                     .strength(3.5F, 6.0F)
                     .sound(SoundType.NETHER_BRICKS))
