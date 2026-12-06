@@ -33,6 +33,7 @@
 - **版本清单与研判**：见 [docs/VERSION-MATRIX.md](docs/VERSION-MATRIX.md)
 - **开发约束与协作规则（26.3 API 硬约束 / 提交流程 / 多版本同步）**：见 [docs/DEV-RULES.md](docs/DEV-RULES.md)
 - **严格开发指令（红线/验证矩阵/质量门禁/提交报告模板）**：见 [docs/CHATGPT-DIRECTIVE.md](docs/CHATGPT-DIRECTIVE.md)
+- **工作令正文（对话版存档）**：见 [docs/WORK-ORDER.md](docs/WORK-ORDER.md)
 
 当前矩阵目标版本：26.3（主版本，stable）、26.2、26.1.2、1.21.11、1.21.4、1.21.1、1.20.4、1.20.1、1.18.2、1.16.5。
 **全部 10 个版本已构建成功**（run 47625457332）：26.3/26.2/26.1.2 含完整 Boss 内容，其余为可编译骨架。
