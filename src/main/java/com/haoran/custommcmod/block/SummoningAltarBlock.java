@@ -75,7 +75,13 @@ public final class SummoningAltarBlock extends Block {
             PLAYER_INTERACTION_THROTTLES.put(serverPlayer.getUUID(), serverTick + throttleTicks);
         }
 
-        // 1. Material check (creative players do not consume items).
+        // 1. Feature toggle.
+        if (!ModConfig.altarEnabled) {
+            serverPlayer.sendSystemMessage(Component.literal("召唤失败：召唤祭坛当前已禁用。"));
+            return InteractionResult.SUCCESS;
+        }
+
+        // 2. Material check (creative players do not consume items).
         boolean creative = serverPlayer.getAbilities().instabuild;
         int ritualCoreCount = countRitualCores(serverPlayer);
         if (ModConfig.altarRequireIngredients && !creative
@@ -83,12 +89,6 @@ public final class SummoningAltarBlock extends Block {
             serverPlayer.sendSystemMessage(Component.literal(
                     "召唤失败：需要 " + ModConfig.altarIngredientCount + " 个猩红仪式核心，背包中只有 "
                             + ritualCoreCount + " 个。"));
-            return InteractionResult.SUCCESS;
-        }
-
-        // 2. Feature toggle.
-        if (!ModConfig.altarEnabled) {
-            serverPlayer.sendSystemMessage(Component.literal("召唤失败：召唤祭坛当前已禁用。"));
             return InteractionResult.SUCCESS;
         }
 
@@ -133,7 +133,7 @@ public final class SummoningAltarBlock extends Block {
         boss.setPos(spawnX, spawnY, spawnZ);
         if (!serverLevel.noCollision(boss) || serverLevel.containsAnyLiquid(boss.getBoundingBox())) {
             serverPlayer.sendSystemMessage(Component.literal(
-                    "召唤失败：祭坛上方 1–2 格空间不足或被液体占据，请清理后重试。"));
+                    "召唤失败：祭坛上方至少 3 格空间不足或被液体占据，请清理后重试。"));
             return InteractionResult.SUCCESS;
         }
 

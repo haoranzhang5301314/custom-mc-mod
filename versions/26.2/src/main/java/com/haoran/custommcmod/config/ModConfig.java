@@ -63,11 +63,19 @@ public final class ModConfig {
         try {
             Files.createDirectories(FILE.getParent());
             boolean createFile = !Files.exists(FILE);
+            boolean malformedProperties = false;
 
             VALUES.clear();
             if (!createFile) {
                 try (Reader reader = Files.newBufferedReader(FILE, StandardCharsets.UTF_8)) {
-                    VALUES.load(reader);
+                    try {
+                        VALUES.load(reader);
+                    } catch (IllegalArgumentException exception) {
+                        CustomMcMod.LOGGER.error(
+                                "配置文件包含非法 Unicode 转义，所有配置已回退为默认值", exception);
+                        VALUES.clear();
+                        malformedProperties = true;
+                    }
                 }
             }
 
@@ -109,7 +117,7 @@ public final class ModConfig {
             altarCooldownSeconds = integer("altar_cooldown_seconds", 180, 1, 86400);
             altarInteractionThrottleTicks = integer("altar_interaction_throttle_ticks", 10, 0, 100);
             altarBossCheckRadius = integer("altar_boss_check_radius", 64, 1, 128);
-            altarMaxNearbyBosses = integer("altar_max_nearby_bosses", 1, 0, 16);
+            altarMaxNearbyBosses = integer("altar_max_nearby_bosses", 1, 1, 16);
             altarRequireIngredients = bool("altar_require_ingredients", true);
             altarIngredientCount = integer("altar_ingredient_count", 1, 1, 64);
 
@@ -117,8 +125,12 @@ public final class ModConfig {
             if (createFile) {
                 CustomMcMod.LOGGER.info("已生成狂徒魔酋长默认配置文件：{}", FILE);
             }
-            CustomMcMod.LOGGER.info("狂徒魔酋长配置已加载并完成范围校验");
-            return true;
+            if (malformedProperties) {
+                CustomMcMod.LOGGER.warn("检测到配置文件格式错误，已使用默认值重写配置文件");
+            } else {
+                CustomMcMod.LOGGER.info("狂徒魔酋长配置已加载并完成范围校验");
+            }
+            return !malformedProperties;
         } catch (IOException exception) {
             CustomMcMod.LOGGER.error("无法读取或写入狂徒魔酋长配置文件", exception);
             return false;
@@ -222,7 +234,7 @@ public final class ModConfig {
         add(output, "召唤冷却秒数", "altar_cooldown_seconds", altarCooldownSeconds, "1..86400");
         add(output, "祭坛交互防刷间隔 tick（0 表示关闭）", "altar_interaction_throttle_ticks", altarInteractionThrottleTicks, "0..100");
         add(output, "附近 Boss 检查半径（格）", "altar_boss_check_radius", altarBossCheckRadius, "1..128");
-        add(output, "附近允许存活的 Boss 数量上限", "altar_max_nearby_bosses", altarMaxNearbyBosses, "0..16");
+        add(output, "附近允许存活的 Boss 数量上限", "altar_max_nearby_bosses", altarMaxNearbyBosses, "1..16");
         add(output, "是否要求猩红仪式核心", "altar_require_ingredients", altarRequireIngredients, "true/false");
         add(output, "每次召唤消耗猩红仪式核心数量", "altar_ingredient_count", altarIngredientCount, "1..64");
 

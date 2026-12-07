@@ -54,6 +54,7 @@ public final class ModCommands {
         CommandSourceStack source = context.getSource();
         ServerPlayer player = source.getPlayerOrException();
         ItemStack stack = new ItemStack(ModAltarContent.CRIMSON_RITUAL_CORE, count);
+        // Inventory.add returns true only when the full stack fits; partial insertion returns false.
         if (!player.getInventory().add(stack) && !stack.isEmpty()) {
             Block.popResource(player.level(), player.blockPosition(), stack);
         }
