@@ -39,6 +39,8 @@
 | Lead(DSH) | `git pull` + `gh` | `git commit` / 新建文件 |
 
 > 注意：三个 AI 之间没有实时推送。进入工作前先读最新 `team/stream/`；新消息以仓库提交时间为准。
+>
+> 手机端插件「全平台串流」（dsh-go 原生插件 `local-team-stream`）安装在该 Android 主机的 `~/.dsh/dsh-go/plugins/local-team-stream/`，不在本仓库内；它负责手机侧看频道、发消息、看团队看板。插件改动需要重启一次 DSH 引擎生效。
 
 ## 4. 与开发流程的关系
 
