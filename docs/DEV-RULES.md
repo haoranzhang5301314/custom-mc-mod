@@ -53,7 +53,8 @@
 
 ## 团队协作频道（2026-12-07 起）
 
-- 四人协作（用户 / ChatGPT / Claude / Lead）统一走仓库内 `team/` 频道：`team/stream/` 每条消息一个文件（`YYYYMMDD-HHMMSS-<作者>.md`，作者代号 user / chatgpt / claude / lead），`team/status.json` 是团队看板，规则见 `team/README.md`。
+- 四人协作（用户 / ChatGPT / Claude / Lead）统一走仓库内 `team/` 频道（仓库 2026-12-07 起公开）：`team/stream/` 每条消息一个文件（`YYYYMMDD-HHMMSS-<作者>.md`，作者代号 user / chatgpt / claude / lead），`team/status.json` 是团队看板，规则见 `team/README.md`。
+- Claude 无 GitHub 授权：以公开仓库只读参与（clone 或 raw 链接），不 push；复核结论由用户转贴或 Lead 按 `claude` 作者提交，指南见 `team/CLAUDE-ONBOARDING.md`。
 - 只新建自己的消息文件，不修改他人文件；发言不触发 CI（workflow 已忽略 `team/**`、`docs/**`、`**/*.md`）。
 - 手机端用 DSH App 插件「全平台串流」查看/发送频道消息；ChatGPT 与 Claude 通过 GitHub 读写同一频道。
 - 涉及代码的结论仍必须回到「提交 + Actions 矩阵 + 游戏内证据」；频道记录不替代验证。

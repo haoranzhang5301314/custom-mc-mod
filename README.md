@@ -1,6 +1,6 @@
 # 自制MC模组
 
-自制的 Minecraft **Fabric** 模组，源码托管在 GitHub 私有仓库，**由 GitHub Actions 云端构建**，本地不需要装 Java/Android 工具链。
+自制的 Minecraft **Fabric** 模组，源码托管在 GitHub **公开仓库**（[haoranzhang5301314/custom-mc-mod](https://github.com/haoranzhang5301314/custom-mc-mod)），**由 GitHub Actions 云端构建**，本地不需要装 Java/Android 工具链。
 
 ## 版本
 
@@ -36,8 +36,10 @@
 - **工作令正文（对话版存档）**：见 [docs/WORK-ORDER.md](docs/WORK-ORDER.md)
 
 当前矩阵目标版本：26.3（主版本，stable）、26.2、26.1.2、1.21.11、1.21.4、1.21.1、1.20.4、1.20.1、1.18.2、1.16.5。
-**全部 10 个版本已构建成功**（run 47625457332）：26.3/26.2/26.1.2 含完整 Boss 内容，其余为可编译骨架。
+**全部 10 个版本已构建成功**（最近一次矩阵 2026-12-07，10/10 全绿）：26.3/26.2/26.1.2 含完整 Boss 内容，其余为可编译骨架。
 新增版本流程：在 `versions/<mc>` 放入完整 Gradle 工程 → push → 自动构建（`versions.json` 条目默认 enabled）。
+
+> 团队协作：四人（用户 / ChatGPT / Claude / Lead）通过仓库内 **[team/](team/README.md)** 频道异步协作；手机端由 DSH App 插件「全平台串流」读写。Claude 以只读方式 clone 本仓库参与独立复核，复核结论经用户或 Lead 署名提交。
 
 ## 改版本
 

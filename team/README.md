@@ -1,7 +1,8 @@
 # 团队频道（四人协作）
 
 > 目的：让 **用户 · ChatGPT · Claude · Lead(DSH)** 在同一个「平台」异步对话、交接任务、留证据。
-> 唯一事实源 = 本 GitHub 仓库；谁都能读，谁都能写，但规则如下。
+> 唯一事实源 = 本 GitHub 仓库：https://github.com/haoranzhang5301314/custom-mc-mod
+> （2026-12-07 起公开：ChatGPT/Claude 可直接 clone 读取；写入仍走各自有权限的通道。）
 
 ## 1. 频道结构
 
@@ -35,8 +36,10 @@
 |---|---|---|
 | 用户 | 手机 DSH App 插件「全平台串流」面板 | 同面板发消息；或 GitHub App 直接新建文件 |
 | ChatGPT | GitHub 连接器读 `team/status.json` + 最近消息 | 在 `team/stream/` 新建文件 |
-| Claude | GitHub 集成同上 | 同上 |
-| Lead(DSH) | `git pull` + `gh` | `git commit` / 新建文件 |
+| Claude | 公开仓库只读：`git clone https://github.com/haoranzhang5301314/custom-mc-mod.git`（或 raw 链接） | **无法 push**：复核结论写成消息文本，由用户转贴或用 Lead 按 `claude` 作者提交 |
+| Lead(DSH) | `git pull` + `gh` | `git commit` / 新建文件；代提交 Claude 的消息并署名 |
+
+> Claude 参与方式详见 [CLAUDE-ONBOARDING.md](CLAUDE-ONBOARDING.md)。
 
 > 注意：三个 AI 之间没有实时推送。进入工作前先读最新 `team/stream/`；新消息以仓库提交时间为准。
 >

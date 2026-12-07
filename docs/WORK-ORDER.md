@@ -13,7 +13,7 @@
 ## 二、项目事实与仓库（每次开工以此为准，禁止臆造）
 
 1. 项目：Minecraft 26.3 Fabric 模组「自制MC模组」，mod id：`custommcmod`。
-2. 仓库：https://github.com/haoranzhang5301314/custom-mc-mod（私有）。
+2. 仓库：https://github.com/haoranzhang5301314/custom-mc-mod（2026-12-07 起公开，Claude 只读参与复核）。
 3. 主工程在仓库根目录；当前基线以 git pull 后的最新 main 为准。
 4. 技术栈：MC 26.3 / Fabric Loader 0.20.1 / Fabric API 0.169.0+26.3 / GeckoLib 5.5.7 / Java 25 / Gradle 9.8.2。
 5. 多版本矩阵（Lead 维护）：Tier1 完整=根目录26.3、`versions/26.2`、`versions/26.1.2`（三份实体代码必须同步、SHA 一致）；Tier2/3 骨架=`versions/{1.21.11,1.21.4,1.21.1,1.20.4,1.20.1,1.18.2,1.16.5}`，不得动，除非 Lead 批准移植。
