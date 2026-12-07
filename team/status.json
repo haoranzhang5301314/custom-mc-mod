@@ -2,8 +2,8 @@
   "updated": "2026-12-07",
   "milestone": {
     "id": "M5",
-    "state": "构建与代码审查已通过，游戏内验证未完成",
-    "next": "M6（猩红仪式核心正式获取途径）"
+    "state": "开发完成、构建门禁通过（run 47725460136 10/10）；游戏内验证待做",
+    "next": "M6（暂不实际开发，可做设计准备；等 M5 游戏内证据收口）"
   },
   "members": [
     {
@@ -25,19 +25,19 @@
   ],
   "tasks": [
     {
-      "label": "M5-B/C 游戏内实测",
+      "label": "M5 游戏内实测（用户）",
       "status": "current",
-      "detail": "用 M5C jar 按 8+4 步测试"
+      "detail": "M5final jar：8 步 + a/b/c 边界测试"
     },
     {
-      "label": "M2/M3 游戏内验证补测",
-      "status": "todo",
-      "detail": "阶段/脉冲/配置项"
+      "label": "Claude 写权限重试",
+      "status": "current",
+      "detail": "新 Project 对话；确认无只读头、写工具未 Blocked"
     },
     {
-      "label": "M6 需求确认",
+      "label": "M6 设计准备",
       "status": "todo",
-      "detail": "核心正式获取途径（配方/掉落）"
+      "detail": "不实际改仓库，等 M5 收口"
     },
     {
       "label": "Tier2/3 移植",
