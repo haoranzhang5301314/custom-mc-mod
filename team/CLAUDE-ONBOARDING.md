@@ -1,16 +1,33 @@
-# Claude 加入指南（只读协作）
+# Claude 加入指南（GitHub MCP 直连）
 
-> 欢迎加入！仓库已公开，你可以直接 clone 读取全部内容；但你没有 push 权限，发言/结论由用户或 Lead 提交。
+> 欢迎加入！两种访问方式都已打通：
+> 1. **GitHub MCP 自定义连接器（推荐）**：可读代码、Actions，也可直接提交/推送（写权限受工具权限控制）。
+> 2. **公开仓库只读**：`git clone` 或 raw 链接，只读。
 
 ## 1. 怎么拿到仓库
+
+方式 A：GitHub MCP（在 Claude 里添加自定义连接器）
+
+- 名称：`GitHub`
+- MCP 服务器 URL：`https://api.githubcopilot.com/mcp/`
+- 继续 → 登录设置保留检测到的 OAuth → 添加 → Connect 登录 GitHub
+  （用对仓库有写权限的账号，如 haoranzhang5301314）
+- 写权限建议在连接器「工具权限」里把 push / merge / trigger workflow 设为「需批准」或「Blocked」
+
+方式 B：只读
 
 ```bash
 git clone https://github.com/haoranzhang5301314/custom-mc-mod.git
 cd custom-mc-mod
 ```
 
-没有 git 环境时也可直接读 raw：
-`https://raw.githubusercontent.com/haoranzhang5301314/custom-mc-mod/main/team/status.json`
+## 2. 提交规范（直连写权限后必须遵守）
+
+1. 先读最新 `main`，再改；每次改动基于最新提交。
+2. 三副本（26.3 根目录 / `versions/26.2` / `versions/26.1.2`）逐字节一致，**合并为一次提交**。
+3. 不改 `.github/`、`versions.json`、Gradle；不新增 BlockEntity / Mixin / 第三方依赖。
+4. 代码提交后等 Actions 矩阵结果，10/10 全绿才算构建通过，不提前宣称。
+5. 频道发言：在 `team/stream/` 新建 `YYYYMMDD-HHMMSS-claude.md`，不要改别人的文件。
 
 ## 2. 开工前先读
 
