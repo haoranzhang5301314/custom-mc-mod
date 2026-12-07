@@ -55,6 +55,14 @@
 | `/custommcmod give ritual_core` | 默认 1 个、指定数量生效、背包满时掉落 | 未验证 |
 | M5-C 连点节流 | 0.5 秒内连点只处理一次、无重复提示/重复召唤/重复扣材料；0 关闭、100 为 5 秒 | 未验证 |
 
-## 6. 注意
+## 6. 独立复核记录（Claude，2026-12-07）
+
+- Claude 通过 GitHub MCP 只读接入，对 M5-B/C 做了独立复核，结论「无阻塞项」，归档于 `team/stream/20261207-085100-claude.md`；Lead 回执见 `team/stream/20261207-085300-lead.md`。
+- **已驳回的疑点**：Claude 怀疑 `give` 在背包只放下一部分时丢物品。Lead 反汇编 26.3 官方 server jar 核验 `Inventory.add(int, ItemStack)`：非创造玩家只有整组全部放入才返回 `true`，部分放入返回 `false`，因此 `!add && !isEmpty → popResource` 的写法正确；剩余物品会落地。
+- **采纳的非阻塞建议**：空间不足提示文案（Boss 尺寸 1.15×2.85，需上方约 3 格净空）；`altarEnabled` 检查提前到材料检查之前；`altar_max_nearby_bosses` 范围应由 0..16 改为 1..16；`ModConfig.load` 需捕获畸形 `\uXXXX` 引发的 `IllegalArgumentException`；文档补充节流为「按玩家、所有祭坛共用」。
+- **补充实测项**（待用户游戏内执行）：相邻祭坛 0.5 秒内切换点击；按住右键时的失败提示频率；祭坛紧贴墙时召唤。
+- 构建 job 级证据：run 47646768052（1bf1dc2）与 47716736413（04b9149）各 10 个 Build job 全部 success（Lead 本机 gh 核对）。
+
+## 7. 注意
 
 - Actions 成功 ≠ 功能验证；本文件只把有实际证据的项目标为已验证。

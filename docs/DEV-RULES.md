@@ -26,6 +26,8 @@
 8. **GeckoLib 5.5.7**：包名 `com.geckolib.*`；动画 handler 参数类型为 `AnimationTest`；`AnimationController(String, int, handler)` 正确。
 9. **`player.drop(ItemStack, boolean)` 在 26.3 已删除**（26.2/26.1.2 仍有 `Player.drop(ItemStack, boolean)`；26.3 仅剩 `ServerPlayer.drop(ItemStack, boolean, Prediction)`）。三副本 SHA 一致规则下禁止使用该重载。需要把物品掉到地上时，统一用 **`Block.popResource(Level, BlockPos, ItemStack)`**（已核验 26.3 / 26.2 / 26.1.2 三版本均为 `public static`），例如 `Block.popResource(player.level(), player.blockPosition(), stack)`。
 
+10. **`Inventory.add(ItemStack)` 返回值**：26.3 字节码核验——非创造玩家只有整组**全部**放入才返回 `true`，部分放入返回 `false`；创造模式在完全放不下时会 `setCount(0)` 并返回 `true`（物品不落地）。因此把剩余物品掉到地上的正确写法是 `if (!player.getInventory().add(stack) && !stack.isEmpty()) Block.popResource(...)`；不要用 `add` 的返回值单独判断「部分成功」。
+
 ## M3 配置约束
 
 - 继续使用 `java.util.Properties` + `FabricLoader.getInstance().getConfigDir()`
